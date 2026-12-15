@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dailies &amp; Weeklies</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+:root{
+  --bg:#040a22; --bg2:#081338; --card:#0c1a47; --card2:#112561; --line:#1d3a8a;
+  --text:#e8f1ff; --dim:#8da9e0; --accent:#4aa3ff; --accent2:#9ad4ff; --ok:#5be0b3; --danger:#ff6b8a;
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:Bahnschrift,"Segoe UI",system-ui,sans-serif;color:var(--text);
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%,#9ad4ff 50%,transparent 51%),
+    radial-gradient(1px 1px at 78% 12%,#cfe6ff 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 91% 64%,#9ad4ff 50%,transparent 51%),
+    radial-gradient(1px 1px at 33% 82%,#cfe6ff 50%,transparent 51%),
+    radial-gradient(1px 1px at 56% 40%,#7fb8ff 50%,transparent 51%),
+    radial-gradient(1000px 600px at 85% -10%,#12307a 0%,transparent 60%),
+    linear-gradient(180deg,var(--bg2),var(--bg));
+  background-attachment:fixed;
+  user-select:none;-webkit-user-select:none;overflow-y:auto;
+}
+input,select,textarea,button{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+
+/* header */
+header.top{position:sticky;top:0;z-index:5;padding:14px 20px 12px;background:linear-gradient(180deg,rgba(4,10,34,.96),rgba(4,10,34,.88));backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.toprow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tab{min-height:48px;padding:0 26px;border-radius:999px;font-size:20px;font-weight:600;color:var(--dim)}
+.tab.on{background:var(--accent);color:#04122e}
+.summary{flex:1;min-width:180px}
+.summary b{font-size:20px}
+.summary .sub{color:var(--dim);font-size:15px}
+.pbar{height:8px;border-radius:8px;background:var(--card2);overflow:hidden;margin-top:6px}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:8px;transition:width .35s}
+.clock{font-size:26px;font-weight:600;color:var(--accent2);font-variant-numeric:tabular-nums;min-width:90px;text-align:right}
+.tbtn{min-width:52px;min-height:52px;padding:0 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:18px;font-weight:600}
+.tbtn.on{background:var(--accent);color:#04122e;border-color:var(--accent)}
+
+/* grid + cards */
+main{padding:18px 20px 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px;align-items:start}
+.card{--gc:var(--accent);background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-left:6px solid var(--gc);border-radius:var(--r);overflow:hidden;transition:opacity .3s}
+.card.done{opacity:.55}
+.card.done .name{text-decoration:line-through;text-decoration-color:var(--ok)}
+.head{display:flex;align-items:center;gap:14px;padding:14px 14px 12px;min-height:72px}
+.gchk{flex:none;width:48px;height:48px;border-radius:50%;border:3px solid var(--gc);display:grid;place-items:center;font-size:26px;color:transparent;font-weight:700}
+.card.done .gchk{background:var(--ok);border-color:var(--ok);color:#04201a}
+.ttl{flex:1;min-width:0}
+.name{font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:15px;color:var(--dim);margin-top:2px}
+.chev{font-size:20px;color:var(--dim);transition:transform .2s}
+.card.collapsed .chev{transform:rotate(-90deg)}
+.card .pbar{margin:0 14px 10px;height:6px}
+.card .pbar i{background:var(--gc)}
+.tasks{list-style:none;margin:0;padding:0 8px 10px}
+.card.collapsed .tasks{display:none}
+.task{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 10px;border-radius:12px;font-size:19px}
+.task:active{background:rgba(74,163,255,.15)}
+.box{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--dim);display:grid;place-items:center;color:transparent;font-weight:700;font-size:20px}
+.task.d .box{background:var(--gc);border-color:var(--gc);color:#04122e}
+.task.d .tt{color:var(--dim);text-decoration:line-through}
+.empty{padding:40px 20px;text-align:center;color:var(--dim);font-size:20px;line-height:1.6}
+.allclear{margin:0 0 16px;padding:14px 18px;border:1px solid var(--ok);border-radius:var(--r);color:var(--ok);font-size:20px;background:rgba(91,224,179,.08)}
+
+/* edit */
+.edit{padding:14px}
+.erow{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.inp{flex:1;min-width:0;min-height:50px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:18px;user-select:text;-webkit-user-select:text}
+.inp:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.inp.name{font-weight:700;font-size:20px}
+select.inp{padding-right:6px}
+.ib{flex:none;width:50px;height:50px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:22px}
+.ib.del{color:var(--danger)}
+.sw{display:flex;gap:10px;margin:2px 0 12px;flex-wrap:wrap}
+.sw button{width:40px;height:40px;border-radius:50%;border:3px solid transparent;background:var(--c)}
+.sw button.on{border-color:#fff}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--dim)}
+.fields label.wide{grid-column:1/-1}
+.sect{font-size:14px;color:var(--dim);margin:6px 0}
+.btn{min-height:50px;padding:0 18px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:17px;font-weight:600}
+.btn.pri{background:var(--accent);color:#04122e;border-color:var(--accent)}
+.btn.danger{color:var(--danger);border-color:rgba(255,107,138,.5)}
+.btn.armed{background:var(--danger);color:#2a0612}
+.addgame{margin-top:16px;width:100%;min-height:64px;border:2px dashed var(--line);border-radius:var(--r);font-size:20px;color:var(--accent2)}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:20;background:rgba(2,6,20,.8);display:none;place-items:center;padding:16px}
+.modal.open{display:grid}
+.panel{width:min(640px,100%);max-height:94vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.panel h2{margin:0 0 6px;font-size:24px}
+.panel p{color:var(--dim);font-size:15px;line-height:1.5;margin:6px 0 12px}
+.panel textarea{width:100%;height:150px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px;font:14px Consolas,monospace;user-select:text;-webkit-user-select:text}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.toggle{display:flex;align-items:center;justify-content:space-between;min-height:56px;font-size:18px}
+.sw2{width:60px;height:34px;border-radius:20px;background:var(--card2);border:1px solid var(--line);position:relative;flex:none}
+.sw2::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--dim);transition:.2s}
+.sw2.on{background:var(--accent)}
+.sw2.on::after{left:29px;background:#fff}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="toprow">
+    <div class="tabs">
+      <button class="tab" data-act="view" data-v="daily">Dailies</button>
+      <button class="tab" data-act="view" data-v="weekly">Weeklies</button>
+    </div>
+    <div class="summary"><b id="sumTxt"></b> <span class="sub" id="sumSub"></span><div class="pbar"><i id="sumBar"></i></div></div>
+    <div class="clock" id="clock"></div>
+    <button class="tbtn" id="editBtn" data-act="edit">Edit</button>
+    <button class="tbtn" data-act="settings" aria-label="Settings">⚙</button>
+  </div>
+</header>
+<main><div id="list"></div></main>
+
+<div class="modal" id="modal">
+  <div class="panel">
+    <h2>Settings</h2>
+    <div class="toggle" data-act="hideDone"><span>Hide finished games</span><span class="sw2" id="hideSw"></span></div>
+    <h2 style="margin-top:14px">Backup</h2>
+    <p>Copy this text somewhere safe to back up your lists. To restore or move to another PC, paste a backup below and tap Import.</p>
+    <textarea id="backup" spellcheck="false"></textarea>
+    <div class="row">
+      <button class="btn" data-act="export">Refresh backup text</button>
+      <button class="btn pri" data-act="import">Import</button>
+      <button class="btn danger" data-act="wipe">Reset to examples</button>
+    </div>
+    <div id="msg" class="sub" style="color:var(--accent2);min-height:22px"></div>
+    <div class="row"><button class="btn pri" data-act="closeSettings" style="margin-left:auto">Done</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+const KEY='gachaTracker.v1';
+const DAY=864e5, WEEK=7*DAY;
+const COLORS=['#4aa3ff','#9ad4ff','#8a8cff','#5be0b3','#ff8fb7','#ffd27a','#c59bff'];
+const TZ=[['local','This PC’s time'],['-480','UTC−8 (US West)'],['-300','UTC−5 (America server)'],['0','UTC'],['60','UTC+1 (Europe server)'],['480','UTC+8 (Asia server)'],['540','UTC+9 (Japan / Korea)']];
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- reset math ---------- */
+function offMin(g,now){return g.tz==='local'?-new Date(now).getTimezoneOffset():parseInt(g.tz,10)}
+function lastReset(g,k,now){
+  const off=offMin(g,now), hm=(k==='d'?g.dReset:g.wReset).split(':').map(Number);
+  const s=new Date(now+off*60000);
+  let c=Date.UTC(s.getUTCFullYear(),s.getUTCMonth(),s.getUTCDate(),hm[0]||0,hm[1]||0);
+  if(c>s.getTime())c-=DAY;
+  if(k==='w'){while(new Date(c).getUTCDay()!==+g.wDay)c-=DAY}
+  return c-off*60000;
+}
+const nextReset=(g,k,now)=>lastReset(g,k,now)+(k==='d'?DAY:WEEK);
+const K=v=>v==='daily'?'d':'w';
+
+/* ---------- data ---------- */
+function mk(name,color,daily,weekly,dReset,wDay){
+  const g={id:uid(),name,color,tz:'local',dReset:dReset||'04:00',wDay:wDay??1,wReset:dReset||'04:00',
+    daily:daily.map(t=>({id:uid(),t,d:false})),weekly:weekly.map(t=>({id:uid(),t,d:false})),collapsed:false,lastD:0,lastW:0};
+  g.lastD=lastReset(g,'d',Date.now());g.lastW=lastReset(g,'w',Date.now());return g;
+}
+function defaults(){return{settings:{view:'daily',hideDone:false},games:[
+  mk('Genshin Impact',COLORS[0],['Commissions','Resin','Claim Encounter Points'],['Weekly bosses','Spiral Abyss'],'04:00',1),
+  mk('Honkai: Star Rail',COLORS[2],['Daily training','Stamina','Assignments'],['Echo of War','Simulated Universe'],'04:00',1),
+  mk('Zenless Zone Zero',COLORS[3],['Daily activity','Battery charge','Scratch card'],['Hollow Zero','Bounty']  ,'04:00',1)
+]}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.games))return s}catch(e){}return defaults()}
+let S=load(), edit=false, armed=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const G=id=>S.games.find(g=>g.id===id);
+const complete=(g,v)=>g[v].length>0&&g[v].every(t=>t.d);
+
+/* ---------- render ---------- */
+const $=s=>document.querySelector(s);
+function fmt(ms){
+  if(ms<0)ms=0;const m=Math.floor(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;
+  return d?`${d}d ${h}h`:h?`${h}h ${mm}m`:`${mm}m`;
+}
+function cdText(g,v){return 'resets in '+fmt(nextReset(g,K(v),Date.now())-Date.now())}
+
+function taskCard(g,v){
+  const list=g[v],n=list.filter(t=>t.d).length,done=complete(g,v),pct=list.length?n/list.length*100:0;
+  return `<section class="card ${done?'done':''} ${g.collapsed?'collapsed':''}" style="--gc:${g.color}" data-id="${g.id}">
+    <div class="head" data-act="collapse">
+      <button class="gchk" data-act="toggleAll" aria-label="Check all">✓</button>
+      <div class="ttl"><div class="name">${esc(g.name)}</div>
+        <div class="meta">${n} of ${list.length} done · <span data-cd="${g.id}">${cdText(g,v)}</span></div></div>
+      <div class="chev">▼</div>
+    </div>
+    <div class="pbar"><i style="width:${pct}%"></i></div>
+    <ul class="tasks">${list.map(t=>`<li class="task ${t.d?'d':''}" data-act="toggleTask" data-t="${t.id}"><span class="box">✓</span><span class="tt">${esc(t.t)}</span></li>`).join('')}</ul>
+  </section>`;
+}
+
+function editCard(g,v,i){
+  const k=K(v),f=k==='d'?'dReset':'wReset';
+  const del=armed===g.id;
+  return `<section class="card edit" style="--gc:${g.color}" data-id="${g.id}">
+    <div class="erow">
+      <input class="inp name" data-field="name" value="${esc(g.name)}" placeholder="Game name">
+      <button class="ib" data-act="up" aria-label="Move up">↑</button>
+      <button class="ib" data-act="down" aria-label="Move down">↓</button>
+    </div>
+    <div class="sw">${COLORS.map(c=>`<button style="--c:${c}" class="${g.color===c?'on':''}" data-act="color" data-c="${c}" aria-label="Colour"></button>`).join('')}</div>
+    <div class="fields">
+      ${v==='weekly'?`<label>Resets on<select class="inp" data-field="wDay">${DAYS.map((d,x)=>`<option value="${x}" ${+g.wDay===x?'selected':''}>${d}</option>`).join('')}</select></label>`:''}
+      <label>${v==='weekly'?'At':'Resets daily at'}<input class="inp" type="time" data-field="${f}" value="${g[f]}"></label>
+      <label class="${v==='weekly'?'wide':''}">Reset clock<select class="inp" data-field="tz">${TZ.map(([val,lab])=>`<option value="${val}" ${g.tz===val?'selected':''}>${lab}</option>`).join('')}</select></label>
+    </div>
+    <div class="sect">${v==='daily'?'Daily':'Weekly'} tasks</div>
+    ${g[v].map(t=>`<div class="erow"><input class="inp" data-t="${t.id}" value="${esc(t.t)}"><button class="ib del" data-act="delTask" data-t="${t.id}" aria-label="Delete task">×</button></div>`).join('')}
+    <div class="erow"><input class="inp" id="add-${g.id}" placeholder="New task"><button class="btn pri" data-act="addTask">Add</button></div>
+    <div class="erow" style="margin:14px 0 0">
+      <button class="btn" data-act="resetNow">Reset ${v==='daily'?'today':'this week'} now</button>
+      <button class="btn danger ${del?'armed':''}" data-act="del" style="margin-left:auto">${del?'Tap again to delete':'Delete game'}</button>
+    </div>
+  </section>`;
+}
+
+function render(){
+  const v=S.settings.view;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('#editBtn').classList.toggle('on',edit);$('#editBtn').textContent=edit?'Done':'Edit';
+  $('#hideSw').classList.toggle('on',S.settings.hideDone);
+  let games=S.games.map(g=>g);
+  let html='';
+  const withTasks=games.filter(g=>g[v].length>0);
+  const nDone=withTasks.filter(g=>complete(g,v)).length;
+  $('#sumTxt').textContent=`${nDone} of ${withTasks.length} games done`;
+  $('#sumSub').textContent=v==='daily'?'today':'this week';
+  $('#sumBar').style.width=(withTasks.length?nDone/withTasks.length*100:0)+'%';
+
+  if(edit){
+    html=`<div class="grid">${games.map((g,i)=>editCard(g,v,i)).join('')}</div><button class="addgame" data-act="addGame">+ Add a game</button>`;
+  }else{
+    let shown=withTasks.slice();
+    shown.sort((a,b)=>complete(a,v)-complete(b,v));
+    if(S.settings.hideDone)shown=shown.filter(g=>!complete(g,v));
+    if(withTasks.length&&nDone===withTasks.length)html+=`<div class="allclear">All clear ★ every ${v==='daily'?'daily':'weekly'} is done.</div>`;
+    if(!withTasks.length)html+=`<div class="empty">No ${v} tasks yet.<br>Tap <b>Edit</b> to add a game and its tasks.</div>`;
+    html+=`<div class="grid">${shown.map(g=>taskCard(g,v)).join('')}</div>`;
+  }
+  $('#list').innerHTML=html;
+}
+
+/* ---------- ticking ---------- */
+function checkResets(){
+  const now=Date.now();let ch=false;
+  S.games.forEach(g=>['d','w'].forEach(k=>{
+    const lr=lastReset(g,k,now),f=k==='d'?'lastD':'lastW';
+    if(g[f]<lr){(k==='d'?g.daily:g.weekly).forEach(t=>t.d=false);g[f]=lr;ch=true}
+  }));
+  if(ch){save();if(!edit)render()}
+}
+function syncMarkers(g){const n=Date.now();g.lastD=lastReset(g,'d',n);g.lastW=lastReset(g,'w',n)}
+function updateClock(){
+  const d=new Date();$('#clock').textContent=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  const v=S.settings.view;
+  document.querySelectorAll('[data-cd]').forEach(el=>{const g=G(el.dataset.cd);if(g)el.textContent=cdText(g,v)});
+}
+setInterval(updateClock,1000);
+setInterval(checkResets,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkResets();updateClock()}});
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const act=el.dataset.act,card=el.closest('[data-id]'),g=card&&G(card.dataset.id),v=S.settings.view;
+  switch(act){
+    case'view':S.settings.view=el.dataset.v;armed=null;break;
+    case'edit':edit=!edit;armed=null;break;
+    case'settings':$('#modal').classList.add('open');$('#backup').value=JSON.stringify(S);$('#msg').textContent='';return;
+    case'closeSettings':$('#modal').classList.remove('open');break;
+    case'hideDone':S.settings.hideDone=!S.settings.hideDone;break;
+    case'collapse':g.collapsed=!g.collapsed;break;
+    case'toggleAll':{const all=complete(g,v);g[v].forEach(t=>t.d=!all);break}
+    case'toggleTask':{const t=g[v].find(x=>x.id===el.dataset.t);t.d=!t.d;break}
+    case'color':g.color=el.dataset.c;break;
+    case'up':case'down':{const i=S.games.indexOf(g),j=act==='up'?i-1:i+1;if(j<0||j>=S.games.length)return;[S.games[i],S.games[j]]=[S.games[j],S.games[i]];break}
+    case'delTask':g[v]=g[v].filter(t=>t.id!==el.dataset.t);break;
+    case'addTask':{const inp=$('#add-'+g.id);const txt=inp.value.trim();if(!txt){inp.focus();return}g[v].push({id:uid(),t:txt,d:false});save();render();$('#add-'+g.id).focus();return}
+    case'resetNow':g[v].forEach(t=>t.d=false);break;
+    case'del':if(armed===g.id){S.games=S.games.filter(x=>x!==g);armed=null}else{armed=g.id;setTimeout(()=>{if(armed===g.id){armed=null;if(edit)render()}},3500)}break;
+    case'addGame':{const n=mk('New game',COLORS[S.games.length%COLORS.length],[],[]);S.games.push(n);save();render();const el2=document.querySelector(`[data-id="${n.id}"] .name`);if(el2){el2.focus();el2.select()}return}
+    case'export':$('#backup').value=JSON.stringify(S);$('#msg').textContent='Backup text refreshed.';return;
+    case'import':try{const o=JSON.parse($('#backup').value);if(!o||!Array.isArray(o.games))throw 0;S=o;save();render();$('#msg').textContent='Imported.'}catch(x){$('#msg').textContent='That text isn’t a valid backup.'}return;
+    case'wipe':if(el.dataset.armed){S=defaults();save();render();$('#backup').value=JSON.stringify(S);$('#msg').textContent='Reset to the example games.'}else{el.dataset.armed=1;el.textContent='Tap again to confirm';setTimeout(()=>{el.dataset.armed='';el.textContent='Reset to examples'},3000)}return;
+  }
+  save();render();updateClock();
+});
+
+function onField(e){
+  const el=e.target;if(!(el.matches('.inp')))return;
+  const card=el.closest('[data-id]');if(!card)return;const g=G(card.dataset.id),v=S.settings.view;
+  if(el.dataset.t){const t=g[v].find(x=>x.id===el.dataset.t);if(t)t.t=el.value}
+  else if(el.dataset.field){
+    g[el.dataset.field]=el.dataset.field==='wDay'?+el.value:el.value;
+    if(['dReset','wReset','tz','wDay'].includes(el.dataset.field)&&e.type==='change')syncMarkers(g);
+  }
+  save();
+}
+document.addEventListener('input',onField);
+document.addEventListener('change',onField);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('add-')){
+    const b=e.target.closest('.erow').querySelector('[data-act="addTask"]');b&&b.click();
+  }
+});
+
+/* ---------- go ---------- */
+checkResets();render();updateClock();
+})();
+</script>
+</body>
+</html>
